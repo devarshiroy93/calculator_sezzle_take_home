@@ -1,6 +1,11 @@
-import type { CalculateRequest } from "../../types/api";
+import type { Operation } from "../../types/api";
 
-export type BinaryOperation = CalculateRequest["operation"] | "power";
+type ApiBinaryOperation = Extract<
+  Operation,
+  "add" | "subtract" | "multiply" | "divide"
+>;
+
+export type BinaryOperation = ApiBinaryOperation | "power";
 
 export type CalculatorState = {
   currentInput: string;
@@ -38,8 +43,8 @@ export type CalculatorContextValue = {
   appendDigit: (digit: string) => void;
   appendDecimal: () => void;
   chooseOperation: (operation: BinaryOperation) => Promise<void>;
-  applySquareRoot: () => void;
-  applyPercentage: () => void;
+  applySquareRoot: () => Promise<void>;
+  applyPercentage: () => Promise<void>;
   clear: () => void;
   backspace: () => void;
   evaluate: () => Promise<void>;

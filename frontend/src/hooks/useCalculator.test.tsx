@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Operation } from "../types/api";
 import { useCalculator } from "./useCalculator";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -7,15 +8,27 @@ afterEach(() => vi.unstubAllGlobals());
 function mockSuccessfulApi() {
   const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body)) as {
-      operation: "add" | "subtract" | "multiply" | "divide";
+      operation: Operation;
       operands: number[];
     };
     const [left, right] = body.operands;
+    if (body.operation === "square_root" && left < 0) {
+      return Response.json(
+        {
+          success: false,
+          error: "square root of a negative number is undefined",
+        },
+        { status: 400 },
+      );
+    }
     const result = {
       add: left + right,
       subtract: left - right,
       multiply: left * right,
       divide: left / right,
+      exponentiate: left ** right,
+      square_root: Math.sqrt(left),
+      percentage: (left * right) / 100,
     }[body.operation];
     return Response.json({ success: true, result });
   });
@@ -24,7 +37,7 @@ function mockSuccessfulApi() {
 }
 
 describe("useCalculator", () => {
-  it("handles digits, decimals, backspace, percentage, and clear", () => {
+  it("handles digits, decimals, backspace, and clear", () => {
     const { result } = renderHook(() => useCalculator());
     act(() => {
       result.current.appendDigit("1");
@@ -35,17 +48,36 @@ describe("useCalculator", () => {
     expect(result.current.expression).toBe("12.5");
     act(() => result.current.backspace());
     expect(result.current.expression).toBe("12.");
-    act(() => result.current.applyPercentage());
-    expect(result.current.expression).toBe("0.12");
     act(() => result.current.clear());
     expect(result.current.expression).toBe("0");
   });
 
-  it("applies square roots", () => {
+  it("applies square roots through the API", async () => {
+    const fetchMock = mockSuccessfulApi();
     const { result } = renderHook(() => useCalculator());
     act(() => result.current.appendDigit("9"));
-    act(() => result.current.applySquareRoot());
+    await act(async () => result.current.applySquareRoot());
     expect(result.current.expression).toBe("3");
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toEqual({
+      operation: "square_root",
+      operands: [9],
+    });
+  });
+
+  it("applies percentage through the API", async () => {
+    const fetchMock = mockSuccessfulApi();
+    const { result } = renderHook(() => useCalculator());
+    act(() => {
+      result.current.appendDigit("2");
+      result.current.appendDigit("0");
+      result.current.appendDigit("0");
+    });
+    await act(async () => result.current.applyPercentage());
+    expect(result.current.expression).toBe("2");
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toEqual({
+      operation: "percentage",
+      operands: [200, 1],
+    });
   });
 
   it("rejects square roots of negative results", async () => {
@@ -55,9 +87,9 @@ describe("useCalculator", () => {
     await act(async () => result.current.chooseOperation("subtract"));
     act(() => result.current.appendDigit("2"));
     await act(async () => result.current.evaluate());
-    act(() => result.current.applySquareRoot());
+    await act(async () => result.current.applySquareRoot());
     expect(result.current.error).toBe(
-      "Square root requires a non-negative number",
+      "square root of a negative number is undefined",
     );
   });
 

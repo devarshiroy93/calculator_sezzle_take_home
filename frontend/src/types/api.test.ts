@@ -8,7 +8,17 @@ import type {
 describe("API types", () => {
   it("accepts valid requests and strict responses", () => {
     const request: CalculateRequest = { operation: "add", operands: [1, 2] };
+    const squareRoot: CalculateRequest = {
+      operation: "square_root",
+      operands: [81],
+    };
+    const percentage: CalculateRequest = {
+      operation: "percentage",
+      operands: [200, 10],
+    };
     expectTypeOf(request).toMatchTypeOf<CalculateRequest>();
+    expectTypeOf(squareRoot).toMatchTypeOf<CalculateRequest>();
+    expectTypeOf(percentage).toMatchTypeOf<CalculateRequest>();
     expectTypeOf<CalculateSuccessResponse>().toMatchTypeOf<{
       success: true;
       result: number;

@@ -9,6 +9,7 @@ import type {
   CalculatorContextValue,
 } from "../components/Calculator/calculatorTypes";
 import { calculate } from "../services/api";
+import type { NonEmptyOperands, Operation } from "../types/api";
 import { useFetch } from "./useFetch";
 
 export function useCalculator(): CalculatorContextValue {
@@ -25,15 +26,11 @@ export function useCalculator(): CalculatorContextValue {
     onRetry,
   });
 
-  const runOperation = useCallback(
-    async (left: number, operation: BinaryOperation, right: number) => {
-      if (operation === "power") {
-        return { success: true as const, result: left ** right };
-      }
-
+  const runApiOperation = useCallback(
+    async (operation: Operation, operands: NonEmptyOperands) => {
       const execution = await request.execute({
         operation,
-        operands: [left, right],
+        operands,
       });
 
       return execution.success
@@ -41,6 +38,17 @@ export function useCalculator(): CalculatorContextValue {
         : { success: false as const, error: execution.error };
     },
     [request.execute],
+  );
+
+  const runOperation = useCallback(
+    async (left: number, operation: BinaryOperation, right: number) => {
+      if (operation === "power") {
+        return { success: true as const, result: left ** right };
+      }
+
+      return runApiOperation(operation, [left, right]);
+    },
+    [runApiOperation],
   );
 
   const chooseOperation = useCallback(
@@ -100,17 +108,32 @@ export function useCalculator(): CalculatorContextValue {
     }
   }, [runOperation, state]);
 
-  const applySquareRoot = useCallback(() => {
-    const value = Number(state.currentInput);
+  const applySquareRoot = useCallback(async () => {
+    dispatch({ type: "errorCleared" });
+    const result = await runApiOperation("square_root", [
+      Number(state.currentInput),
+    ]);
+
     dispatch(
-      value < 0
-        ? {
-            type: "failed",
-            error: "Square root requires a non-negative number",
-          }
-        : { type: "inputReplaced", input: String(Math.sqrt(value)) },
+      result.success
+        ? { type: "inputReplaced", input: String(result.result) }
+        : { type: "failed", error: result.error },
     );
-  }, [state.currentInput]);
+  }, [runApiOperation, state.currentInput]);
+
+  const applyPercentage = useCallback(async () => {
+    dispatch({ type: "errorCleared" });
+    const result = await runApiOperation("percentage", [
+      Number(state.currentInput),
+      1,
+    ]);
+
+    dispatch(
+      result.success
+        ? { type: "inputReplaced", input: String(result.result) }
+        : { type: "failed", error: result.error },
+    );
+  }, [runApiOperation, state.currentInput]);
 
   const expression = getExpression(state);
 
@@ -125,22 +148,18 @@ export function useCalculator(): CalculatorContextValue {
       appendDecimal: () => dispatch({ type: "decimalPressed" }),
       chooseOperation,
       applySquareRoot,
-      applyPercentage: () =>
-        dispatch({
-          type: "inputReplaced",
-          input: String(Number(state.currentInput) / 100),
-        }),
+      applyPercentage,
       clear: () => dispatch({ type: "cleared" }),
       backspace: () => dispatch({ type: "backspacePressed" }),
       evaluate,
     }),
     [
       applySquareRoot,
+      applyPercentage,
       chooseOperation,
       evaluate,
       expression,
       request.status,
-      state.currentInput,
       state.error,
       state.preview,
     ],

@@ -6,7 +6,14 @@
  */
 export type NonEmptyOperands = [number, ...number[]];
 
-export type Operation = "add" | "subtract" | "multiply" | "divide";
+export type Operation =
+  | "add"
+  | "subtract"
+  | "multiply"
+  | "divide"
+  | "exponentiate"
+  | "square_root"
+  | "percentage";
 
 export type CalculateRequest = {
   operation: Operation;

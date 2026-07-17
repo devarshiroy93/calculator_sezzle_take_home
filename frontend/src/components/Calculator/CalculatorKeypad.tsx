@@ -16,10 +16,10 @@ export function CalculatorKeypad() {
       <button type="button" className={styles.operator} onClick={() => void calculator.chooseOperation("divide")} disabled={disabled} aria-label="Divide">
         ÷
       </button>
-      <button type="button" onClick={calculator.applyPercentage} disabled={disabled} aria-label="Percentage">
+      <button type="button" onClick={() => void calculator.applyPercentage()} disabled={disabled} aria-label="Percentage">
         %
       </button>
-      <button type="button" onClick={calculator.applySquareRoot} disabled={disabled} aria-label="Square root">
+      <button type="button" onClick={() => void calculator.applySquareRoot()} disabled={disabled} aria-label="Square root">
         √
       </button>
       <button type="button" className={styles.scientificWide} onClick={() => void calculator.chooseOperation("power")} disabled={disabled} aria-label="Exponentiation">
