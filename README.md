@@ -177,7 +177,42 @@ The calculator uses `float64`. Final results are rounded to at most 10 decimal p
 
 ### Frontend state and networking
 
-The calculator uses a reducer for predictable state transitions. Compound components share that state through a guarded context.
+The UI is split into a page container, calculator domain logic, and small visual components.
+
+`CalculatorContainer` checks API health and decides whether to show the calculator or the offline state. `Calculator` provides shared state. `Calculator.Screen` displays the expression and result. `Calculator.Keypad` translates button clicks into calculator actions.
+
+The main flow is:
+
+```text
+Keypad event
+→ useCalculator
+→ API request or reducer action
+→ calculator state
+→ Screen update
+```
+
+#### Why use the calculator hook
+
+`useCalculator` keeps calculator behavior outside the visual components. It coordinates the reducer, API requests, chained operations, loading state, and errors.
+
+This makes the screen and keypad easier to read. They describe the UI instead of mixing rendering with calculation and network logic. The hook can also be tested without depending on CSS or page layout.
+
+#### Why use compound components
+
+The calculator is composed in a readable form:
+
+```tsx
+<Calculator>
+  <Calculator.Screen />
+  <Calculator.Keypad />
+</Calculator>
+```
+
+The related parts stay grouped under one public component. Screen and keypad remain modular, but they share state through a guarded context instead of receiving a large set of props.
+
+The guard prevents these components from being used outside the calculator provider. This keeps their dependency clear and avoids invalid component arrangements.
+
+The reducer keeps state transitions predictable. Pure operation helpers handle input formatting. Context is only responsible for sharing the hook value with the compound components.
 
 Network behavior lives in reusable hooks. Transient calculation failures retry with exponential backoff for up to five seconds. The backend result remains the source of truth.
 
