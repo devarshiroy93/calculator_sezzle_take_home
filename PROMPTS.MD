@@ -184,3 +184,65 @@ Universal presence of the Content-Type: application/json header.
 Response body payload mapping (proper field extraction for success, result, and error pointer targets, validating that omitempty cleanly drops unassigned keys).
 
 add this to prompts.md
+
+Ok Lets implement below
+
+ Exponentiation, Square Root, Percentage API and tests
+
+As a senior backend go engineer add these
+
+A testable router/server-construction function.
+A health endpoint test.
+Zero-operand Add and Multiply tests.
+
+Refactor backend/internal/handler/handler.go to reduce the size and responsibilities of ServeHTTP without changing existing API behavior.
+Required handler flow:
+Validate the HTTP method.
+Decode and validate the JSON transport structure.
+Validate the calculator request.
+Dispatch the calculation.
+Return the JSON response.
+Responsibilities:
+Keep HTTP concerns in ServeHTTP: method enforcement, Allow header, body-size limit, JSON decoding, unknown/trailing JSON rejection, status codes, and response writing.
+Extract request validation into validateRequest(types.CalculateRequest) error. Validate supported operations and operand counts.
+Extract operation dispatch into a CalculatorHandler.calculate(types.CalculateRequest) (float64, error) method. Its switch should call the appropriate calculator service method.
+Keep arithmetic rules such as rounding and division-by-zero handling in the calculator service.
+Preserve all existing response messages, status codes, finite-result checks, JSON models, omitempty behavior, and standard-library-only implementation.
+Update the existing table-driven handler tests as needed and ensure all tests pass.
+Add clear comments explaining the responsibility boundaries without over-commenting.
+
+make these changes
+
+Set up another route /health .i will only return a 200 response
+add a swagger file at the root to document both the endpoints
+
+Add a comprehensive test suite for the Vite React app in `frontend`.
+
+Use Vitest, React Testing Library, user-event, jest-dom, jsdom, and MSW. Keep tests colocated as `*.test.ts(x)` and add shared setup only when necessary. Test behavior, not implementation details.
+
+File structure:
+Create a test file right next to the file that is to be tested.
+
+Cover:
+
+- `calculatorOperations`: digits, decimals, backspace, and expressions.
+- `calculatorReducer`: every action and state immutability.
+- `api.ts`: health and calculation requests, responses, errors, and abort signals.
+- `useFetch`: loading, success, errors, retries with fake timers, cancellation, and rerenders.
+- `useCalculator`: input, operators, chaining, equals, errors, square root, percentage, clear, and backspace.
+- Calculator components/context: display, keypad events, disabled state, and compound-component guard.
+- `CalculatorContainer`: health loading, online, offline, and retry states.
+- `App`: basic render smoke test.
+- API types: valid and invalid compile-time examples.
+
+Preserve production behavior and avoid unnecessary refactoring.
+
+Run and fix:
+
+- Tests
+- Coverage
+- Build
+- Lint
+- `git diff --check`
+
+Report passing test count, coverage, and files created.

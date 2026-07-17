@@ -83,3 +83,25 @@ func (c *Calculator) Divide(a, b float64) (float64, error) {
 
 	return roundToFixed(a/b, maximumPrecision), nil
 }
+
+// Exponentiate raises base to exponent and rounds the result to at most ten
+// decimal places. Non-finite results are rejected by the HTTP boundary.
+func (c *Calculator) Exponentiate(base, exponent float64) float64 {
+	return roundToFixed(math.Pow(base, exponent), maximumPrecision)
+}
+
+// SquareRoot returns the square root of value, rounded to at most ten decimal
+// places. A negative value has no real square root and is rejected.
+func (c *Calculator) SquareRoot(value float64) (float64, error) {
+	if value < 0 {
+		return 0.0, errors.New("square root of a negative number is undefined")
+	}
+
+	return roundToFixed(math.Sqrt(value), maximumPrecision), nil
+}
+
+// Percentage returns percent percent of value, rounded to at most ten decimal
+// places. For example, Percentage(200, 10) returns 20.
+func (c *Calculator) Percentage(value, percent float64) float64 {
+	return roundToFixed(value*percent/100, maximumPrecision)
+}

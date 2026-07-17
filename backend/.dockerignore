@@ -1,0 +1,7 @@
+.git
+.gitignore
+.env
+Dockerfile*
+DESIGN_DECISIONS.md
+*.log
+coverage.out
