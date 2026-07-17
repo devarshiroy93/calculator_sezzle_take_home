@@ -13,10 +13,40 @@ type FetchRequest<TData, TArguments extends unknown[]> = (
 
 type UseFetchOptions = {
   immediate?: boolean;
+  attemptTimeoutMs?: number;
   retryForMs?: number;
   initialRetryDelayMs?: number;
   onRetry?: () => void;
 };
+
+async function runAttempt<TData, TArguments extends unknown[]>(
+  request: FetchRequest<TData, TArguments>,
+  arguments_: TArguments,
+  parentSignal: AbortSignal,
+  timeoutMs: number,
+): Promise<TData> {
+  const attemptController = new AbortController();
+  const abortAttempt = () => attemptController.abort();
+  parentSignal.addEventListener("abort", abortAttempt, { once: true });
+
+  let timeoutId: number | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutId = window.setTimeout(() => {
+      reject(new Error("Request timed out"));
+      attemptController.abort();
+    }, timeoutMs);
+  });
+
+  try {
+    return await Promise.race([
+      request(attemptController.signal, ...arguments_),
+      timeout,
+    ]);
+  } finally {
+    if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    parentSignal.removeEventListener("abort", abortAttempt);
+  }
+}
 
 function wait(delayMs: number, signal: AbortSignal) {
   return new Promise<void>((resolve) => {
@@ -49,6 +79,7 @@ export function useFetch<TData, TArguments extends unknown[] = []>(
   request: FetchRequest<TData, TArguments>,
   {
     immediate = false,
+    attemptTimeoutMs = 10_000,
     retryForMs = 0,
     initialRetryDelayMs = 250,
     onRetry,
@@ -70,7 +101,19 @@ export function useFetch<TData, TArguments extends unknown[] = []>(
 
     while (!controller.signal.aborted) {
       try {
-        const data = await request(controller.signal, ...arguments_);
+        // Cap each request independently. When retries are enabled, the
+        // remaining total budget also caps the current attempt.
+        const remainingBudget = retryDeadline - Date.now();
+        const timeoutMs =
+          retryForMs > 0
+            ? Math.min(attemptTimeoutMs, Math.max(1, remainingBudget))
+            : attemptTimeoutMs;
+        const data = await runAttempt(
+          request,
+          arguments_,
+          controller.signal,
+          timeoutMs,
+        );
 
         if (!controller.signal.aborted) {
           setState({ status: "success", data });
@@ -96,7 +139,7 @@ export function useFetch<TData, TArguments extends unknown[] = []>(
     }
 
     return { success: false as const, error: "Request cancelled" };
-  }, [initialRetryDelayMs, onRetry, request, retryForMs]);
+  }, [attemptTimeoutMs, initialRetryDelayMs, onRetry, request, retryForMs]);
 
   const retry = useCallback(() => {
     if (lastArgumentsRef.current) {

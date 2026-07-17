@@ -74,6 +74,33 @@ describe("useFetch", () => {
     expect(request).toHaveBeenLastCalledWith(expect.any(AbortSignal), "operand");
   });
 
+  it("aborts an attempt that exceeds its request timeout", async () => {
+    vi.useFakeTimers();
+    let requestSignal!: AbortSignal;
+    const request = vi.fn((signal: AbortSignal) => {
+      requestSignal = signal;
+      return new Promise<string>(() => undefined);
+    });
+    const { result } = renderHook(() =>
+      useFetch(request, { attemptTimeoutMs: 1_000 }),
+    );
+
+    let execution!: ReturnType<typeof result.current.execute>;
+    act(() => {
+      execution = result.current.execute();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+      await execution;
+    });
+
+    expect(requestSignal.aborted).toBe(true);
+    expect(result.current).toMatchObject({
+      status: "error",
+      error: "Request timed out",
+    });
+  });
+
   it("aborts on unmount but not on ordinary rerenders", async () => {
     const signals: AbortSignal[] = [];
     const request = vi.fn((signal: AbortSignal) => {

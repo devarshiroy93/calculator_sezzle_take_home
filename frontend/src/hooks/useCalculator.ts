@@ -21,6 +21,7 @@ export function useCalculator(): CalculatorContextValue {
     dispatch({ type: "failed", error: "Something went wrong. Retrying…" });
   }, []);
   const request = useFetch(calculate, {
+    attemptTimeoutMs: 2_000,
     retryForMs: 5_000,
     initialRetryDelayMs: 250,
     onRetry,
@@ -42,11 +43,9 @@ export function useCalculator(): CalculatorContextValue {
 
   const runOperation = useCallback(
     async (left: number, operation: BinaryOperation, right: number) => {
-      if (operation === "power") {
-        return { success: true as const, result: left ** right };
-      }
-
-      return runApiOperation(operation, [left, right]);
+      const apiOperation: Operation =
+        operation === "power" ? "exponentiate" : operation;
+      return runApiOperation(apiOperation, [left, right]);
     },
     [runApiOperation],
   );

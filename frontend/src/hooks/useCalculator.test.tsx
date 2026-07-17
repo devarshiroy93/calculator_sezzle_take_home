@@ -135,12 +135,17 @@ describe("useCalculator", () => {
     expect(result.current.error).toBe("division by zero");
   });
 
-  it("calculates exponentiation locally", async () => {
+  it("calculates exponentiation through the API", async () => {
+    const fetchMock = mockSuccessfulApi();
     const { result } = renderHook(() => useCalculator());
     act(() => result.current.appendDigit("2"));
     await act(async () => result.current.chooseOperation("power"));
     act(() => result.current.appendDigit("3"));
     await act(async () => result.current.evaluate());
     expect(result.current.expression).toBe("8");
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toEqual({
+      operation: "exponentiate",
+      operands: [2, 3],
+    });
   });
 });
