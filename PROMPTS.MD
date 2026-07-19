@@ -1,3 +1,5 @@
+<!-- PROMPT 1 -->
+
 Set up a repository in the below structure.dont add any code.
 also add a PROMPTS.MD file and store the prompts that I give you.
 
@@ -37,6 +39,8 @@ sezzle-calculator/
 
 This will be just the folder structure set up.
 
+<!-- PROMPT 2 -->
+
 As a senior Go software engineer, generate the backend/internal/calculator/calculator.go file.
 
 Strictly adhere to the following requirements:
@@ -66,6 +70,8 @@ Every arithmetic method must run its final result through roundToFixed with a pr
 The Divide method must explicitly check if the denominator (b) is exactly 0.0. If it is, return 0.0 along with a descriptive error: errors.New("division by zero is undefined"). Otherwise, return the calculated result and nil for the error.
 
 Ensure the code is thoroughly commented, follows standard Go formatting guidelines, and imports only standard library packages. Do not include placeholders.Also update the prompts.md file
+
+<!-- PROMPT 3 -->
 
 As a senior Go software engineer, generate the backend/internal/calculator/calculator_test.go file to test the Calculator service using Test-Driven Development (TDD) principles.
 
@@ -97,6 +103,8 @@ For Divide, include standard division cases, fractional results, and an explicit
 
 Ensure the code uses only the standard testing package, contains clear case names, and follows standard Go formatting guidelines. Do not include placeholders.
 
+<!-- PROMPT 4 -->
+
 As a senior Go software engineer, generate the backend/internal/types/api.go file. This file will serve as the decoupled, centralized source of truth for the system's external API data models.
 
 Strictly adhere to the following requirements:
@@ -113,6 +121,8 @@ CalculateResponse: Contains Result (*float64) and Error (*string). Include corre
 
 Ensure the code contains zero placeholder comments, utilizes correct standard Go formatting, and includes no external package dependencies.
 
+<!-- PROMPT 5 -->
+
 Generate backend/internal/handler/handler.go using Go's net/http standard library only.
 
 Requirements:
@@ -124,6 +134,8 @@ Force POST requests only (405 on mismatch); return application/json headers for 
 Decode types.CalculateRequest from body. Switch on operation: add, subtract, multiply, divide. Return 400 for unknown operations or service calculation errors (e.g., div by zero).
 
 Use the types.CalculateResponse struct for responses. For success (200 OK), set Success: true and point Result to the value. For errors, set Success: false and point Error to the error string. Rely on the pointer omitempty tags to drop empty fields.
+
+<!-- PROMPT 6 -->
 
 1. Changes in backend/internal/types/api.go
 Update CalculateRequest: Replace Operand1 and Operand2 fields with a single Operands []float64 slice mapped to the JSON tag "operands".
@@ -143,6 +155,8 @@ For "subtract" and "divide", enforce len(Operands) == 2 strictly (otherwise retu
 
 Strictly preserve all existing standard library routing, pointer allocations, omitempty logic, and error handling behaviors. Do not introduce any external dependencies.
 
+<!-- PROMPT 7 -->
+
 1. File: backend/.env
 Define a single environment variable: PORT=8080
 
@@ -155,6 +169,8 @@ Update the http.ListenAndServe address string to dynamically use this port confi
 
 Print a clear startup log to the console specifying which port the server is listening on.
 
+<!-- PROMPT 8 -->
+
 Variadic behavior is not covered in the test cases
 
 Add these cases in calculator_test.go file
@@ -162,6 +178,8 @@ Add these cases in calculator_test.go file
 add and multiply now supports multiple operands
 tests only cover two operands
 add cases for more than two  operands
+
+<!-- PROMPT 9 -->
 
 Implement a single, comprehensive table-driven test TestCalculatorHandler_ServeHTTP covering the following explicit test cases:
 
@@ -185,15 +203,21 @@ Response body payload mapping (proper field extraction for success, result, and 
 
 add this to prompts.md
 
+<!-- PROMPT 10 -->
+
 Ok Lets implement below
 
  Exponentiation, Square Root, Percentage API and tests
+
+<!-- PROMPT 11 -->
 
 As a senior backend go engineer add these
 
 A testable router/server-construction function.
 A health endpoint test.
 Zero-operand Add and Multiply tests.
+
+<!-- PROMPT 12 -->
 
 Refactor backend/internal/handler/handler.go to reduce the size and responsibilities of ServeHTTP without changing existing API behavior.
 Required handler flow:
@@ -211,10 +235,14 @@ Preserve all existing response messages, status codes, finite-result checks, JSO
 Update the existing table-driven handler tests as needed and ensure all tests pass.
 Add clear comments explaining the responsibility boundaries without over-commenting.
 
+<!-- PROMPT 13 -->
+
 make these changes
 
 Set up another route /health .i will only return a 200 response
 add a swagger file at the root to document both the endpoints
+
+<!-- PROMPT 14 -->
 
 Add a comprehensive test suite for the Vite React app in `frontend`.
 
@@ -246,3 +274,19 @@ Run and fix:
 - `git diff --check`
 
 Report passing test count, coverage, and files created.
+
+<!-- PROMPT 15 -->
+Write comprehensive table-driven tests for the middleware package in Go. Test both ResponseRecorder and RequestLogger using the standard testing package and httptest.
+
+Cover the following scenarios:
+
+WriteHeader records the correct status code and forwards it to the underlying ResponseWriter.
+Multiple calls to WriteHeader only record and write the first status code.
+Write without a prior WriteHeader defaults the status to http.StatusOK.
+Write forwards the response body correctly to the underlying ResponseWriter.
+RequestLogger invokes the wrapped handler exactly once.
+RequestLogger correctly logs the HTTP method, request path, response status code, and a non-zero request duration.
+Verify logging by injecting a custom slog.Handler instead of relying on stdout or console output.
+Use idiomatic Go table-driven tests wherever appropriate.
+Use only the Go standard library (testing, httptest, log/slog, etc.) unless absolutely necessary.
+Aim for high test coverage, including edge cases and failure scenarios where applicable.

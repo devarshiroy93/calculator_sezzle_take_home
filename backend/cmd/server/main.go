@@ -2,13 +2,14 @@ package main
 
 import (
 	"errors"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"time"
 
 	"calculator-backend/internal/calculator"
 	"calculator-backend/internal/handler"
+	"calculator-backend/internal/middleware"
 )
 
 func main() {
@@ -16,14 +17,17 @@ func main() {
 	if port == "" {
 		port = "8080"
 	}
+	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 
 	calculatorService := calculator.NewCalculator()
 	calculatorHandler := handler.NewCalculatorHandler(calculatorService)
-	server := newServer(port, newRouter(calculatorHandler))
+	router := newRouter(calculatorHandler)
+	server := newServer(port, middleware.RequestLogger(logger, router))
 
-	log.Printf("calculator server listening on port %s", port)
+	logger.Info("calculator server starting", "port", port)
 	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
+		logger.Error("calculator server stopped unexpectedly", "error", err)
+		os.Exit(1)
 	}
 }
 

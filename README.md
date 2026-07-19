@@ -54,12 +54,41 @@ cd backend
 go test ./...
 ```
 
-Run the frontend tests and coverage:
+Run the backend tests with coverage:
+
+```bash
+cd backend
+go test -cover ./...
+```
+
+Latest local backend coverage:
+
+- `cmd/server`: 33.3%
+- `internal/calculator`: 93.3%
+- `internal/handler`: 94.0%
+- `internal/middleware`: 100.0%
+
+Run the frontend tests:
+
+```bash
+cd frontend
+npm run test
+```
+
+Run the frontend tests with coverage:
 
 ```bash
 cd frontend
 npm run test:coverage
 ```
+
+Latest local frontend coverage:
+
+- Statements: 92.34%
+- Branches: 90.00%
+- Functions: 86.20%
+- Lines: 93.10%
+- Tests: 45 passing across 13 test files
 
 Other frontend checks:
 
@@ -225,6 +254,12 @@ The delay starts at 250 milliseconds and increases after each failed attempt. Cl
 The backend remains the source of truth. Calculator controls stay disabled while a request is running, but their appearance remains stable to avoid visual shifts.
 
 This policy is intentionally small and client-side. In production, retry limits, request timeouts, idempotency, and observability would be coordinated across the client, API gateway, and backend.
+
+### Request logging
+
+Request logging is a useful operational enhancement, but it is not strictly required for an application of this scale. The backend includes a lightweight middleware using Go's standard `log/slog` package to record the HTTP method, path, response status, and request duration in the console.
+
+Request and response bodies are deliberately excluded so potentially sensitive values are not written to logs. A larger production service could extend this foundation with request identifiers, centralized log collection, metrics, and distributed tracing.
 
 ### Container layout
 
