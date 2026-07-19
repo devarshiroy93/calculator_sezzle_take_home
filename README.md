@@ -6,7 +6,7 @@ The API supports addition, subtraction, multiplication, division, exponentiation
 
 ## Run with Docker
 
-You need Docker Desktop with the Docker Compose plugin.
+You need Docker with the Docker Compose plugin.
 
 Start both services from the project root:
 
@@ -34,6 +34,8 @@ Start the API:
 cd backend
 go run ./cmd/server
 ```
+
+The backend listens on port `8080` by default. Set the `PORT` environment variable to use a different port.
 
 Start the UI in another terminal:
 
@@ -93,6 +95,7 @@ Latest local frontend coverage:
 Other frontend checks:
 
 ```bash
+cd frontend
 npm run build
 npm run lint
 ```
@@ -206,54 +209,19 @@ The calculator uses `float64`. Final results are rounded to at most 10 decimal p
 
 ### Frontend state and networking
 
-The UI is split into a page container, calculator domain logic, and small visual components.
+| File | Purpose |
+| --- | --- |
+| `CalculatorContainer.tsx` | Checks backend health and displays loading, offline, or calculator states. |
+| `useCalculator.ts` | Coordinates calculator behavior, chained operations, API requests, and errors. |
+| `calculatorReducer.ts` | Handles predictable calculator state transitions. |
+| `calculatorOperations.ts` | Contains pure helpers for input formatting and expression display. |
+| `CalculatorContext.tsx` | Shares calculator behavior with the screen and keypad. |
+| `CalculatorScreen.tsx` | Displays the current expression, result, or error. |
+| `CalculatorKeypad.tsx` | Converts button presses into calculator actions. |
+| `useFetch.ts` | Handles request state, cancellation, timeouts, and transient retries. |
+| `api.ts` | Defines the frontend boundary for health and calculation requests. |
 
-`CalculatorContainer` checks API health and decides whether to show the calculator or the offline state. `Calculator` provides shared state. `Calculator.Screen` displays the expression and result. `Calculator.Keypad` translates button clicks into calculator actions.
-
-The main flow is:
-
-```text
-Keypad event
-→ useCalculator
-→ API request or reducer action
-→ calculator state
-→ Screen update
-```
-
-#### Why use the calculator hook
-
-`useCalculator` keeps calculator behavior outside the visual components. It coordinates the reducer, API requests, chained operations, loading state, and errors.
-
-This makes the screen and keypad easier to read. They describe the UI instead of mixing rendering with calculation and network logic. The hook can also be tested without depending on CSS or page layout.
-
-#### Why use compound components
-
-The calculator is composed in a readable form:
-
-```tsx
-<Calculator>
-  <Calculator.Screen />
-  <Calculator.Keypad />
-</Calculator>
-```
-
-The related parts stay grouped under one public component. Screen and keypad remain modular, but they share state through a guarded context instead of receiving a large set of props.
-
-The guard prevents these components from being used outside the calculator provider. This keeps their dependency clear and avoids invalid component arrangements.
-
-The reducer keeps state transitions predictable. Pure operation helpers handle input formatting. Context is only responsible for sharing the hook value with the compound components.
-
-Network behavior lives in reusable hooks. Transient calculation failures retry with exponential backoff for up to five seconds. The backend result remains the source of truth.
-
-### Frontend retry strategy
-
-Calculation requests retry transient network and server failures with exponential backoff for up to five seconds.
-
-The delay starts at 250 milliseconds and increases after each failed attempt. Client validation errors, such as division by zero, are returned immediately and are not retried.
-
-The backend remains the source of truth. Calculator controls stay disabled while a request is running, but their appearance remains stable to avoid visual shifts.
-
-This policy is intentionally small and client-side. In production, retry limits, request timeouts, idempotency, and observability would be coordinated across the client, API gateway, and backend.
+I kept calculator behavior in `useCalculator` and state transitions in a reducer so the visual components remain small. Screen and keypad share this behavior through context. API calculations retry transient failures within a five-second budget, while validation errors are returned immediately.
 
 ### Request logging
 
